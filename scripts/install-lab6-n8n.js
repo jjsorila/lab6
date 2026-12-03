@@ -1,8 +1,10 @@
 import {spawnSync} from 'node:child_process';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {readFileSync,writeFileSync,existsSync} from 'node:fs';
-const container=process.env.N8N_CONTAINER || 'n8n';
 const root=new URL('../',import.meta.url);
+const envFile=new URL('.env',root);
+if(existsSync(envFile)) process.loadEnvFile(envFile);
+const container=process.env.N8N_CONTAINER || 'n8n';
 const keyFile=new URL('.lab6-workflow-key',root);
 if(!existsSync(keyFile)) writeFileSync(keyFile,process.env.LAB6_WORKFLOW_KEY || randomBytes(32).toString('hex'),{mode:0o600,flag:'wx'});
 const key=process.env.LAB6_WORKFLOW_KEY || readFileSync(keyFile,'utf8').trim();

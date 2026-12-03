@@ -26,7 +26,9 @@ cp -n .env.example .env
 cp -n .env.terraform.example .env.terraform
 ```
 
-In `.env`, set `DATABASE_URL` to your Mac’s PostgreSQL connection URL for `inventory_db`. In `.env.terraform`, enter your own n8n API key and save these addresses before planning:
+In `.env`, set `DATABASE_URL` to your Mac’s PostgreSQL connection URL for `inventory_db`. For Podman, set `CONTAINER_ENGINE=podman` and `N8N_CONTAINER=n8n` in that same file.
+
+In `.env.terraform`, enter your own n8n API key and save these addresses before planning:
 
 ```dotenv
 N8N_API_KEY=your_key_here
@@ -46,7 +48,7 @@ npm run tf -- init
 For a fresh n8n instance with neither Lab 6 workflow, use fresh Terraform state. Prepare the application webhook credential in the running container:
 
 ```sh
-CONTAINER_ENGINE=podman N8N_CONTAINER=n8n node scripts/install-lab6-n8n.js
+node scripts/install-lab6-n8n.js
 ```
 
 Expect **Prepared the Lab 6 webhook credential.** If an older transferred script reports a missing Docker socket, copy the [Podman-compatible setup script](scripts/install-lab6-n8n.js) from the updated project and retry.
