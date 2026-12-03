@@ -1,4 +1,4 @@
-# Lab 6: Multi-Agent System Architecture (with n8n Approval Workflows)
+# Lab 6: Workflow Architecture
 
 ## Architecture Diagram
 
