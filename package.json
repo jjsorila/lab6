@@ -3,6 +3,7 @@
   "workspaces": ["inventory-be", "inventory-manager", "inventory-fe"],
   "engines": { "node": ">=22.12" },
   "scripts": {
+    "tf": "node scripts/terraform-lab6.js",
     "start": "node scripts/start.js",
     "start:supplier:apex": "node --env-file=.env scripts/start-supplier.js apex",
     "start:supplier:vanguard": "node --env-file=.env scripts/start-supplier.js vanguard",

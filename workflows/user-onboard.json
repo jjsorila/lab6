@@ -1,0 +1,190 @@
+{
+  "id": "lab6UserReview01",
+  "name": "Lab 6 Sales Rep onboarding",
+  "nodes": [
+    {
+      "id": "Start",
+      "name": "Start",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "user-onboard",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "81ad7cb4-973c-4dd7-8ad9-c8759f370804",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lab6ApprovalKey1",
+          "name": "Lab 6 workflow key"
+        }
+      }
+    },
+    {
+      "id": "Register-review",
+      "name": "Register review",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:4001/internal/reviews/register",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Review-Token",
+              "value": "={{ $('Start').first().json.body.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {owner: $execution.id, resume: $execution.resumeUrl} }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "Owns-review",
+      "name": "Owns review",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.accepted }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "Wait-for-decision",
+      "name": "Wait for decision",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "POST",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "webhookId": "238cf180-82b2-4523-9c07-102630021430",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lab6ApprovalKey1",
+          "name": "Lab 6 workflow key"
+        }
+      }
+    },
+    {
+      "id": "Save-outcome",
+      "name": "Save outcome",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=http://host.docker.internal:4001/users/{{ $('Start').first().json.body.id }}/status",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Review-Token",
+              "value": "={{ $('Start').first().json.body.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { owner: $execution.id, status: $json.body.decision === 'reject' ? 'REJECTED' : 'ACTIVE' } }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Register review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register review": {
+      "main": [
+        [
+          {
+            "node": "Owns review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owns review": {
+      "main": [
+        [
+          {
+            "node": "Wait for decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for decision": {
+      "main": [
+        [
+          {
+            "node": "Save outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none"
+  }
+}

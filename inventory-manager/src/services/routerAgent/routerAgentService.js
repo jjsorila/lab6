@@ -11,7 +11,7 @@ export function createRouterAgentService({ ollamaService, orderWorkflow, agentRe
   const agent = {
     id: 'router_agent', name: 'Router Agent', agentRegistry,
     get model() { return model || env.ROUTER_MODEL; },
-    async handleQuery(query, history, { onStatus = () => {}, onTool, signal, key } = {}) {
+    async handleQuery(query, history, { onStatus = () => {}, onTool, signal, key, cookie } = {}) {
       const input = guardrails.validateInput(query);
       const cleanHistory = guardrails.sanitizeHistory(history);
       const currentModel = model || env.ROUTER_MODEL;
@@ -19,7 +19,7 @@ export function createRouterAgentService({ ollamaService, orderWorkflow, agentRe
       const routerStatus = () => onStatus({ state: 'active', agent: agent.name, model: currentModel, label: `${agent.name} - ${currentModel}` });
       await routerStatus();
       const order = parseOrder(input);
-      if (order && orderWorkflow) return orderWorkflow.run(input, order, { key, onStatus, onTool, signal });
+      if (order && orderWorkflow) return orderWorkflow.run(input, order, { key, cookie, onStatus, onTool, signal });
       if (greeting.test(input)) return resultFor('Hello! I can help with internal game inventory, supplier stock, wholesale prices, and delivery times.');
       const previousQuestion = cleanHistory.findLast((message) => message.role === 'user')?.content || '';
       const routingInput = !inferDomainRoute(input, supplierNames) && !hasFaqIntent(input) && hasFaqIntent(previousQuestion) ? faqSearchQuery(input, cleanHistory) : input;

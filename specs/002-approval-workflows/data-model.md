@@ -1,0 +1,9 @@
+# Approval records and transitions
+
+- **Actor/account.** ID, name, normalized unique email, role, status and submitting Manager for onboarding. Seed demo actors by stable ID. Only ACTIVE accounts can act. Opaque sessions map to an actor on the server.
+- **Order.** Extend the existing order with requester ID for new purchases. Keep the Lab 5 unique key and product, supplier and quantity fields. Existing rows may have no requester and keep PENDING. Create no historical review events.
+- **Review stage.** Unique by record type, ID and pending stage. Store the owning execution, full stage resume address, accepted decision and deciding actor. Claim only an undecided stage, inside a transaction. Scope all reads to the actor’s participation or assigned role.
+- **Delivery event.** Persist start or resume intent, stable event ID, attempt count, next attempt and processing lease. Workers reclaim expired leases after restart. Retry temporary failures with capped backoff. An HTTP acknowledgement alone does not prove the record advanced. Reconcile starts against registration and resumes against committed transitions. If an execution fails permanently, retry the failed execution or replace its ownership under a lock and replay the saved stage and decision. Reject callbacks from superseded executions.
+- **Notification.** Unique by record, stage/outcome and recipient. Save final notifications with the transition. The pending inbox uses registered review stages. For CFO outcomes, notify the Manager who approved the first stage.
+
+Manager rejection ends any order. Manager approval at 100 units or fewer ends it as APPROVED. Above 100 it moves to PENDING_CFO. CFO approval or rejection is final. Admin decisions move PENDING_APPROVAL accounts to ACTIVE or REJECTED. Validate against saved quantity and role on the backend. None of these transitions modifies product stock.

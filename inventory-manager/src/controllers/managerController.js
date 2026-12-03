@@ -11,7 +11,7 @@ export function createManagerController({ agent }) {
       const emit = (event, data) => { if (!res.destroyed) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
       const heartbeat = setInterval(() => { if (!res.destroyed) res.write(': heartbeat\n\n'); }, 15000);
       try {
-        const result = await agent.handleQuery(query, req.body.history, { key: req.body.idempotency_key, signal: abort.signal, onStatus: (status) => emit('status', status), onTool: ({ name }) => emit('tool', { name }) });
+        const result = await agent.handleQuery(query, req.body.history, { cookie: req.headers.cookie?.split(';').map(value => value.trim()).find(value => /^lab6=[a-f0-9-]{36}$/.test(value)), key: req.body.idempotency_key, signal: abort.signal, onStatus: (status) => emit('status', status), onTool: ({ name }) => emit('tool', { name }) });
         // SSE chunks preserve whitespace and let the UI render long replies incrementally.
         for (const text of result.reply.match(/.{1,100}(?:\s|$)|.{1,100}/gs) || []) emit('token', { text });
         emit('done', result);

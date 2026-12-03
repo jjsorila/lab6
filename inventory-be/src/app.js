@@ -2,12 +2,13 @@ import { saveOrder } from './models/Order.js';
 import express from 'express';
 import { createProductController } from './controllers/productController.js';
 import { createProductRoutes } from './routes/productRoutes.js';
-export function createApp({ productService, Order }) {
+export function createApp({ productService, Order, approvals }) {
   const app = express();
   app.disable('x-powered-by');
+  if (approvals) app.use(approvals.router);
   app.post('/orders', express.json({ limit: '8kb' }), async (req, res, next) => {
     try {
-      const { order, created } = await saveOrder(Order, req.get('Idempotency-Key'), req.body);
+      const { order, created } = approvals ? await approvals.createOrder(req) : await saveOrder(Order, req.get('Idempotency-Key'), req.body);
       res.status(created ? 201 : 200).json(order);
     } catch (error) { next(error); }
   });

@@ -6,7 +6,7 @@ export { parseOrder };
 
 export function createOrderWorkflow({ ollamaService, supplierAgent, env = process.env, fetchImpl = fetch }) {
   const orderAgent = createOrderAgent({ ollamaService, env, fetchImpl });
-  return { orderAgent, async run(input, request, { key, onStatus, onTool, signal }) {
+  return { orderAgent, async run(input, request, { key, cookie, onStatus, onTool, signal }) {
     const toolsUsed = [], routesUsed = [];
     const result = reply => ({ reply, toolsUsed, routesUsed });
     const record = async name => { toolsUsed.push(name); await onTool?.({ name }); };
@@ -19,6 +19,6 @@ export function createOrderWorkflow({ ollamaService, supplierAgent, env = proces
     if (!winner) return result(reason);
     routesUsed.push('delegate_to_order_agent');
     await status(orderAgent.name, orderAgent.model);
-    return result(await orderAgent.submit(request, winner, { key, record, signal }));
+    return result(await orderAgent.submit(request, winner, { key, cookie, record, signal }));
   } };
 }

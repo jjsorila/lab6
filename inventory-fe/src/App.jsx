@@ -3,11 +3,13 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { parseOrder } from '../../shared/parseOrder.js';
 
-function submissionKey(query) {
+import ApprovalPortal from './ApprovalPortal.jsx';
+
+function submissionKey(query, actor) {
   const order = parseOrder(query.trim());
   if (!order) return crypto.randomUUID();
   const title = order.title.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-  const storageKey = 'lab5.order.' + JSON.stringify([title, order.quantity]);
+  const storageKey = 'lab5.order.' + JSON.stringify([actor, title, order.quantity]);
   let key = sessionStorage.getItem(storageKey);
   if (!key) {
     key = crypto.randomUUID();
@@ -26,6 +28,7 @@ function Mark({ small = false }) {
   return <span className={small ? 'mark small' : 'mark'} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m4 7 8-4 8 4v10l-8 4-8-4V7Zm0 0 8 4 8-4M12 11v10M8 5l8 4" /></svg></span>;
 }
 export default function App() {
+  const [actor, setActor] = useState(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -64,7 +67,7 @@ export default function App() {
     const update = (patch) => setMessages((current) => current.map((message) => message.id === id ? patch(message) : message));
     let completed = false;
     try {
-      const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, history, idempotency_key: submissionKey(query) }), signal: controller.signal });
+      const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, history, idempotency_key: submissionKey(query, actor?.id) }), signal: controller.signal });
       if (!response.ok) { const data = await response.json(); throw new Error(data.error || 'Request failed.'); }
       if (!response.body) throw new Error('Streaming is unavailable in this browser.');
       const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = '';
@@ -101,6 +104,7 @@ export default function App() {
         <span aria-live="polite" className={`status ${busy ? 'active' : ''} ${!connected ? 'offline' : ''}`}><span className="status-dot" />{busy ? status.label : connected ? 'Ready' : 'Offline'}</span>
       </div>
     </header>
+    <ApprovalPortal busy={busy} onActor={a => { setActor(a); setMessages([]); }} />
     <section className={`feed ${messages.length ? '' : 'empty-feed'}`} aria-label="Conversation" aria-busy={busy}>
       {!messages.length && <div className="welcome" data-enter><span className="eyebrow"><span /> YOUR STORE, AT A GLANCE</span><h2>What’s on<br />the shelf?</h2><p>Check game stock, compare prices, and get<br className="desktop-break" /> a clear picture of your inventory.</p><div className="capabilities"><span>Live stock</span><span>Price comparisons</span><span>Inventory summaries</span></div></div>}
       {messages.map((message, index) => <article key={message.id || index} className={`message ${message.role} ${message.failed ? 'failed' : ''}`}>
@@ -117,7 +121,7 @@ export default function App() {
       <form id="composer" className="composer" onSubmit={(event) => { event.preventDefault(); send(input); }}>
         <div className="input-wrap"><input id="query" ref={inputRef} value={input} onChange={(event) => setInput(event.target.value)} maxLength={1000} placeholder="Ask about game stock, prices, or comparisons…" autoComplete="off" disabled={busy} /></div>
         {busy ? <button type="button" className="send stop" onClick={() => requestRef.current?.abort()}>Stop <span aria-hidden="true">■</span></button> : <button className="send" disabled={!input.trim()}>Send <span aria-hidden="true">↑</span></button>}
-      </form><p className="composer-note">Purchase orders stay pending until received.</p>
+      </form><p className="composer-note">Purchases need Manager approval. Orders over 100 units also need CFO approval.</p>
     </div>
   </main></>;
 }
